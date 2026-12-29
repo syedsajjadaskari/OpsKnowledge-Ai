@@ -1,0 +1,17 @@
+Nexora Technologies Product Catalog
+
+Enterprise Pro:
+Target customers: Large enterprises
+Annual subscription: INR 1,20,000
+Features: Advanced analytics, unlimited users,
+and priority technical support.
+
+Cloud Plus:
+Target customers: Medium-sized businesses
+Annual subscription: INR 55,000
+Features: Cloud storage, dashboards and collaboration.
+
+Starter:
+Target customers: Small businesses
+Annual subscription: INR 24,000
+Features: Basic analytics and email support.

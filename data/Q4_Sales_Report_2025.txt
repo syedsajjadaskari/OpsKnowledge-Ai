@@ -1,0 +1,14 @@
+Company: Nexora Technologies
+Reporting period: October to December 2025
+
+Product Revenue:
+Enterprise Pro: INR 19,20,000
+Cloud Plus: INR 15,40,000
+Starter: INR 8,60,000
+
+Total revenue: INR 43,20,000
+
+Enterprise Pro was the highest-performing product.
+Starter experienced a decline compared with Q3.
+Management recommends increasing marketing investment
+in Enterprise Pro and Cloud Plus.
