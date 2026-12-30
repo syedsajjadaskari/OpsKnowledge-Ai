@@ -1,3 +1,4 @@
 boto3
-lancgchain
+langchain
 python-dotenv
+streamlit
