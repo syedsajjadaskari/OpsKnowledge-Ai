@@ -1,0 +1,98 @@
+name: RAG Application CI-CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+
+  ci:
+    name: Test Application
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Check Python syntax
+        run: python -m compileall app.py rag.py
+
+      - name: Run automated tests
+        run: python -m unittest test_rag.py -v
+
+      - name: Show repository IDs
+        run: |
+          echo "Owner ID: ${{ github.repository_owner_id }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "Repository ID: ${{ github.repository_id }}" >> "$GITHUB_STEP_SUMMARY"
+
+  cd:
+    name: Build and Deploy
+    needs: ci
+
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.AWS_DEPLOY_ROLE_ARN != ''
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      id-token: write
+
+    concurrency:
+      group: opsknowledge-deployment
+      cancel-in-progress: false
+
+    steps:
+
+      - uses: actions/checkout@v7
+
+      - name: AWS Authentication
+        uses: aws-actions/configure-aws-credentials@v6.3.3
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Login to ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push Docker image
+        id: build
+        env:
+          REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+        run: |
+          IMAGE="$REGISTRY/opsknowledge-ai:$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          docker build -t "$IMAGE" .
+          docker push "$IMAGE"
+          echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
+          echo "Docker image: $IMAGE" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Update ECS task definition
+        if: vars.DEPLOY_TO_ECS == 'true'
+        id: render
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+          task-definition-family: opsknowledge-ai
+          container-name: opsknowledge-ai
+          image: ${{ steps.build.outputs.image }}
+
+      - name: Deploy to ECS
+        if: vars.DEPLOY_TO_ECS == 'true'
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v2
+        with:
+          task-definition: ${{ steps.render.outputs.task-definition }}
+          service: opsknowledge-service
+          cluster: opsknowledge-cluster
+          wait-for-service-stability: true
